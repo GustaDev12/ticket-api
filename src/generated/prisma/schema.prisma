@@ -1,0 +1,75 @@
+generator client {
+  provider     = "prisma-client-js"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["ticket"]
+}
+
+enum Role {
+  ADMIN
+  USER
+
+  @@schema("ticket")
+}
+
+enum TicketStatus {
+  Aberto
+  Resolvido
+  Fechado
+
+  @@schema("ticket")
+}
+
+enum TicketReason {
+  DÚVIDAS
+  ELABORAÇÃO
+  OUTROS
+
+  @@schema("ticket")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  fullName           String   @db.VarChar(255)
+  role               Role     @default(USER)
+  auth               Auth?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  tickets            Ticket[]
+  responsibleTickets Ticket[] @relation("responsible")
+
+  @@schema("ticket")
+}
+
+model Auth {
+  id       String @id @default(cuid())
+  email    String @unique
+  password String @db.VarChar(255)
+  userId   String @unique
+
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@schema("ticket")
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  title         String       @db.VarChar(255)
+  subject       String       @db.Text
+  status        TicketStatus @default(Aberto)
+  reason        TicketReason @default(OUTROS)
+  userId        String
+  responsibleId String?
+  user          User         @relation(fields: [userId], references: [id])
+  responsible   User?        @relation("responsible", fields: [responsibleId], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@schema("ticket")
+}
